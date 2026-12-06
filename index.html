@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hex Truchet Clouds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet drafting table — the tiles are the star, the controls are tidy instruments.
+   IDEA: the square cloud sheet's sibling: the same ink arcs, now laid on a honeycomb.
+   PICTURE: the live hex tiling itself, large, at the top.
+   COLOUR and TYPE: paper white, ink black, construction red; Instrument Sans.
+   LAYOUT: canvas left, instrument panel right; stacked below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141414);--panel:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#151515,#ececec);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#dcdcd8,#333);--red:#e0261b;--chip:light-dark(#f0f0ed,#262626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(3vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding:12px max(3vw,16px) 32px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:center;align-items:center;min-height:340px}
+#cv{display:block;width:100%;height:auto;max-height:78vh;touch-action:none;cursor:pointer;user-select:none}
+.hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
+</style>
+<header><h1>Hex Truchet Clouds</h1><p>Six tile families, every line meeting every edge square on, so any mix flows.</p></header>
+<main>
+<div>
+<div class="stage"><svg id="cv" xmlns="http://www.w3.org/2000/svg" aria-label="Hexagon tile grid"></svg></div>
+<p class="hint" id="hint"></p>
+</div>
+<style>
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 16px 16px}
+section{padding:12px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+h2{font-size:13px;font-weight:600;margin:0 0 8px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.num{display:flex;align-items:center;gap:4px}
+.num label{font-size:14px;width:44px}
+.num input{width:56px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.btn{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+.btn:focus-visible,.pal button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn.on,.btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.big{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;min-height:44px}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.seg .btn{padding:0 2px;font-size:13px}
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pal button{aspect-ratio:1;padding:3px;border:2px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.pal button.on{border-color:var(--red)}
+.pal svg{width:100%;height:100%;display:block}
+.pal .lbl{grid-column:1/-1;font-size:12px;color:var(--mute);margin-top:2px}
+.mixr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mixr .btn{min-height:36px;padding:0 10px;font-size:13px}
+.pats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.sl{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.sl input[type=range]{accent-color:var(--red);height:32px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:none}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px}
+.chk input{width:18px;height:18px;accent-color:var(--red)}
+.sub{font-size:13px;color:var(--mute);margin:8px 0 0}
+#out{display:none;width:100%;height:110px;margin-top:8px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#toast{font-size:13px;color:var(--red);min-height:18px;margin-top:6px}
+</style>
+<aside>
+<section><h2>Grid</h2>
+<div class="row">
+<div class="num"><label for="m">Rows</label><button class="btn" data-d="m,-1" aria-label="Fewer rows">−</button><input id="m" type="number" min="1" max="40"><button class="btn" data-d="m,1" aria-label="More rows">+</button></div>
+<div class="num"><label for="n">Cols</label><button class="btn" data-d="n,-1" aria-label="Fewer columns">−</button><input id="n" type="number" min="1" max="40"><button class="btn" data-d="n,1" aria-label="More columns">+</button></div>
+</div></section>
+<section><h2>Tool</h2>
+<div class="seg" id="tools">
+<button class="btn" data-t="cycle">Cycle</button><button class="btn" data-t="rotate">Rotate</button><button class="btn" data-t="mirror">Mirror</button><button class="btn" data-t="pick">Pick</button><button class="btn" data-t="swap">Swap</button>
+</div></section>
+<section><h2>Tile (select a piece of the grid and then pick a tile)</h2><div class="pal" id="pal"></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="selall">Select all</button><button class="btn" id="selnone">Clear selection</button><span id="selc" style="font-size:13px;color:var(--mute)"></span></div></section>
+<section><h2>Patterns</h2>
+<button class="btn big" id="rand" style="width:100%">Randomise</button>
+<p class="sub">Families Randomise uses:</p>
+<div class="mixr" id="mix"></div>
+<div class="pats" id="pats"></div></section>
+<section><h2>Look</h2>
+<div class="sl"><label for="N">Lines per tile</label><input id="N" type="range" min="2" max="12"><output id="Nv"></output></div>
+<div class="sl"><label for="w">Line weight</label><input id="w" type="range" min="5" max="60"><output id="wv"></output></div>
+<div class="row" style="gap:14px"><label class="chk">Ink <input type="color" id="ink"></label><label class="chk">Paper <input type="color" id="bgc"></label><label class="chk"><input type="checkbox" id="edges"> Tile edges</label></div>
+</section>
+<section><h2>History and export</h2>
+<div class="row"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="copy">Copy SVG</button></div>
+<textarea id="out" readonly aria-label="SVG code"></textarea><div id="toast" role="status"></div>
+</section>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), cv=$('cv');
+const S={m:7,n:8,N:5,w:21,ink:'#111111',bg:'#ffffff',edges:true,tool:'cycle',brush:null,mix:[1,1,1,1,0,1],cells:[]};
+const f=x=>+x.toFixed(5);
+const R3=Math.sqrt(3),PI=Math.PI;
+const rnd=k=>Math.random()*k|0;
+
+// ---- tile geometry: pointy-top hexagon, side 1, centred on 0,0, y down ----
+// Corner i at angle -90+60i; edge i runs from corner i to corner i+1.
+// Rule every tile keeps: each edge carries N lines, at (k-½)/N along it, crossing it square on.
+// A tile pairs up its six edges: neighbouring edges join by a fan round their shared corner,
+// edges one apart by a wide band centred outside the tile, opposite edges by straight stripes.
+const HV=[...Array(6)].map((_,i)=>{const a=(-90+60*i)*PI/180;return[Math.cos(a),Math.sin(a)]});
+const V=i=>HV[((i%6)+6)%6];
+const hexPts=(cx=0,cy=0)=>HV.map(([x,y])=>`${f(cx+x)},${f(cy+y)}`).join(' ');
+const ang=(p,c)=>Math.atan2(p[1]-c[1],p[0]-c[0]);
+const short=(a0,a1)=>{let d=a1-a0;while(d>PI)d-=2*PI;while(d<=-PI)d+=2*PI;return a0+d;};
+const radii=N=>[...Array(N)].map((_,k)=>(k+.5)/N);
+const hyp=Math.hypot,E=1e-7;
+// element -> {curves, inside(p)} ; curves are arcs {c,r,a0,a1} or lines {p,q}
+function element([kind,i],N){
+  const lo=.5/N,hi=1-.5/N;
+  if(kind==='fan'||kind==='petal'){
+    const c=V(i),a0=ang(V(i-1),c),a1=short(a0,ang(V(i+1),c));
+    let rs=radii(N);if(kind==='petal')rs=rs.filter(r=>r<.5-1e-9||(Math.abs(r-.5)<1e-9&&i%2===0));
+    const R=Math.max(...rs);
+    return{curves:rs.map(r=>({c,r,a0,a1})),inside:p=>hyp(p[0]-c[0],p[1]-c[1])<R-E};
+  }
+  if(kind==='wide'){
+    const A=V(i),B=V(i+1),X=[A[0]+B[0],A[1]+B[1]],a0=ang(A,X),a1=short(a0,ang(B,X));
+    return{curves:radii(N).map(r=>({c:X,r:1+r,a0,a1})),inside:p=>{const d=hyp(p[0]-X[0],p[1]-X[1]);return d>1+lo+E&&d<1+hi-E}};
+  }
+  // stripes from edge i straight across to edge i+3
+  const A=V(i),B=V(i+1),D=V(i+4),u=[B[0]-A[0],B[1]-A[1]],dir=[D[0]-A[0],D[1]-A[1]];
+  return{curves:radii(N).map(s=>{const p=[A[0]+s*u[0],A[1]+s*u[1]];return{p,q:[p[0]+dir[0],p[1]+dir[1]]}}),
+    inside:p=>{const s=(p[0]-A[0])*u[0]+(p[1]-A[1])*u[1];return s>lo+E&&s<hi-E}};
+}
+const ptOn=(c,t)=>c.p?[c.p[0]+(c.q[0]-c.p[0])*t,c.p[1]+(c.q[1]-c.p[1])*t]:(a=>[c.c[0]+c.r*Math.cos(a),c.c[1]+c.r*Math.sin(a)])(c.a0+(c.a1-c.a0)*t);
+// draw groups top to bottom; a lower group is hidden wherever it passes under a higher one
+function tileD(groups,N){
+  let d='';const above=[];
+  for(const g of groups){
+    const els=g.map(e=>element(e,N)),hid=p=>above.some(o=>o(p));
+    for(const el of els)for(const c of el.curves){
+      const M=180,vis=[...Array(M+1)].map((_,k)=>!hid(ptOn(c,k/M)));
+      const edge=(a,b)=>{const va=!hid(ptOn(c,a));for(let j=0;j<30;j++){const m=(a+b)/2;if(!hid(ptOn(c,m))===va)a=m;else b=m;}return(a+b)/2;};
+      let start=vis[0]?0:null;
+      for(let k=1;k<=M;k++){
+        if(vis[k]&&!vis[k-1])start=edge((k-1)/M,k/M);
+        if(start!=null&&(!vis[k]||k===M)){const end=vis[k]?1:edge((k-1)/M,k/M);
+          if(end-start>1e-6){const P=t=>ptOn(c,t).map(f).join(' ');
+            d+=c.p?`M${P(start)}L${P(end)}`:`M${P(start)}A${f(c.r)} ${f(c.r)} 0 0 ${c.a1>c.a0?1:0} ${P(end)}`;}
+          start=null;}
+      }
+    }
+    above.push(...els.map(e=>e.inside));
+  }
+  return d;
+}
+const rm=v=>`rotate(${60*(v%6)})${v>=6?' scale(-1 1)':''}`,r60=v=>`rotate(${60*v})`;
+const FAM=[
+  {name:'Clouds',n:12,mir:true,xf:rm,groups:[[['fan',0]],[['fan',2]],[['fan',4]]]},
+  {name:'Stripes',n:3,xf:r60,groups:[[['fan',2],['fan',5]],[['stripe',0]]]},
+  {name:'Braids',n:6,xf:r60,groups:[[['wide',1]],[['wide',4]],[['stripe',1]]]},
+  {name:'Swirls',n:12,mir:true,xf:rm,groups:[[['fan',5]],[['wide',1]],[['wide',2]]]},
+  {name:'Lattice',n:1,xf:()=>'',groups:[[['stripe',0],['stripe',1],['stripe',2]]]},
+  {name:'Petals',n:2,xf:r60,groups:[[0,1,2,3,4,5].map(i=>['petal',i])]},
+];
+const VARS=FAM.flatMap((F,fi)=>[...Array(F.n)].map((_,v)=>({f:fi,v})));
+const vName=(fi,v)=>{const F=FAM[fi];if(F.n===1)return F.name;return F.mir?`${F.name}, ${v>=6?'mirrored, ':''}${60*(v%6)}°`:`${F.name}, ${60*v}°`;};
+let BASE=[],baseN=0;
+const base=()=>{if(baseN!==S.N){BASE=FAM.map(F=>tileD(F.groups,S.N));baseN=S.N;}return BASE;};
+function defs(){const B=base();return VARS.map(({f:fi,v})=>`<g id="h${fi}_${v}" transform="${FAM[fi].xf(v)}"><path d="${B[fi]}"/></g>`).join('');}
+const sw=()=>S.w/1000;
+const ctr=i=>{const r=i/S.n|0,c=i%S.n;return[R3*(c+.5+(r&1)*.5),1+1.5*r];};
+function dims(){const pad=.15,W=R3*(S.n+(S.m>1?.5:0))+2*pad,H=2+1.5*(S.m-1)+2*pad;return{pad,W,H};}
+const rndVar=fi=>({f:fi,v:rnd(FAM[fi].n)});
+function rndCell(){const on=FAM.map((_,i)=>i).filter(i=>S.mix[i]);return rndVar(on.length?on[rnd(on.length)]:0);}
+
+function svgString(full){
+  const {pad,W,H}=dims();
+  let uses='',e='';
+  S.cells.forEach((c,i)=>{const[x,y]=ctr(i),id=`h${c.f}_${c.v}`;uses+=`<use href="#${id}" xlink:href="#${id}" x="${f(x)}" y="${f(y)}"/>`;if(S.edges)e+=`M${hexPts(x,y).replace(/ /g,'L')}Z`;});
+  const size=full?` width="${Math.round(W*100)}" height="${Math.round(H*100)}"`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${-pad} ${-pad} ${f(W)} ${f(H)}"${size}>`+
+   `<defs>${defs()}</defs><rect x="${-pad}" y="${-pad}" width="${f(W)}" height="${f(H)}" fill="${S.bg}"/>`+
+   `<g fill="none" stroke="${S.ink}" stroke-width="${sw()}" stroke-linecap="round">${uses}</g>`+
+   (e?`<path d="${e}" fill="none" stroke="#cfcfcf" stroke-width="${f(sw()*.38)}" stroke-linejoin="round"/>`:'')+
+   (full?'':`<g id="sel"></g><polygon id="src" points="${hexPts()}" fill="#e0261b" fill-opacity=".18" stroke="#e0261b" stroke-width="${f(sw()*.8)}" visibility="hidden"/><polygon id="hov" points="${hexPts()}" fill="#e0261b" fill-opacity=".08" stroke="#e0261b" stroke-width="${f(sw()*.6)}" visibility="hidden"/>`)+
+   `</svg>`;
+}
+function draw(){
+  const tmp=svgString(false);
+  cv.setAttribute('viewBox',tmp.match(/viewBox="([^"]+)"/)[1]);
+  cv.innerHTML=tmp.replace(/^<svg[^>]*>|<\/svg>$/g,'');drawSel();
+  save();
+}
+function palette(){
+  const B=base(),on=b=>S.brush&&S.brush.f===b.f&&S.brush.v===b.v&&S.tool==='pick';
+  $('pal').innerHTML=VARS.map(b=>(b.v===0?`<div class="lbl">${FAM[b.f].name}</div>`:FAM[b.f].mir&&b.v===6?'<div class="lbl">'+FAM[b.f].name+', mirrored</div>':'')+
+    `<button data-f="${b.f}" data-v="${b.v}" class="${on(b)?'on':''}" aria-label="${vName(b.f,b.v)}" title="${vName(b.f,b.v)}"><svg viewBox="-1.08 -1.08 2.16 2.16"><rect x="-1.08" y="-1.08" width="2.16" height="2.16" fill="${S.bg}"/><polygon points="${hexPts()}" fill="none" stroke="#cfcfcf" stroke-width=".03"/><g transform="${FAM[b.f].xf(b.v)}"><path d="${B[b.f]}" fill="none" stroke="${S.ink}" stroke-width="${Math.max(.05,sw()*1.6)}" stroke-linecap="round"/></g></svg></button>`).join('');
+}
+function mixUI(){$('mix').innerHTML=FAM.map((F,i)=>`<button class="btn" data-mix="${i}" aria-pressed="${!!S.mix[i]}">${F.name}</button>`).join('');}
+
+// ---- history & storage ----
+let hist=[],fut=[];
+const snap=()=>JSON.stringify({m:S.m,n:S.n,cells:S.cells});
+function push(){hist.push(snap());if(hist.length>200)hist.shift();fut=[];}
+function restore(s){const o=JSON.parse(s);if(o.m!==S.m||o.n!==S.n)sel=new Set();S.m=o.m;S.n=o.n;S.cells=o.cells;syncInputs();draw();}
+function save(){try{const{tool,...keep}=S;localStorage.setItem('truchet-hex-clouds',JSON.stringify(keep));}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem('truchet-hex-clouds'));
+  if(o&&o.cells&&o.cells.length===o.m*o.n){
+    // older saves stored {t,r,m}: clouds and stripes only
+    o.cells=o.cells.map(c=>c.f!=null?c:c.t===0?{f:0,v:c.r+6*(c.m?1:0)}:{f:1,v:c.r%3});
+    delete o.tool;delete o.p;delete o.mixm;Object.assign(S,o);if(!Array.isArray(S.mix)||S.mix.length!==6)S.mix=[1,1,1,1,0,1];}
+}catch(e){}
+S.tool='cycle';
+if(S.cells.length!==S.m*S.n)S.cells=Array.from({length:S.m*S.n},rndCell);
+
+function resize(m,n){
+  m=Math.max(1,Math.min(40,m|0||1));n=Math.max(1,Math.min(40,n|0||1));
+  if(m===S.m&&n===S.n){syncInputs();return;}
+  push();
+  const c=[];for(let r=0;r<m;r++)for(let k=0;k<n;k++)c.push(r<S.m&&k<S.n?S.cells[r*S.n+k]:rndCell());
+  S.m=m;S.n=n;S.cells=c;sel=new Set();syncInputs();draw();
+}
+
+// ---- patterns ----
+const md=(k,n)=>((k%n)+n)%n;
+const C=(r,m=0)=>({f:0,v:md(r,6)+6*m});
+const towards=(i,off,fi=0)=>{const[x,y]=ctr(i),{W,H,pad}=dims(),a=Math.atan2(y-(H/2-pad),x-(W/2-pad))*180/PI,r=md(Math.round((a+90)/60)+off,6);return fi===0?C(r):{f:fi,v:r};};
+const PAT={
+  'Drift':()=>C(0),
+  'Tide':(r)=>C(r%2?3:0),
+  'Triads':(r,c)=>C(2*((c+r)%3)),
+  'Spiral':(r,c)=>C(c+2*r),
+  'Bloom':(r,c,o,i)=>towards(i,0),
+  'Burst':(r,c,o,i)=>towards(i,3),
+  'Checker':(r,c)=>C(0,(r+c)%2),
+  'Sky & sea':(r)=>r<Math.ceil(S.m*.6)?rndVar(0):{f:1,v:1},
+  'Braids':()=>rndVar(2),
+  'Swirls':()=>rndVar(3),
+  'Whirlpool':(r,c,o,i)=>towards(i,0,3),
+  'Rope':(r)=>({f:2,v:r%2?3:0}),
+  'Lattice':(r,c)=>(r+c)%3?{f:4,v:0}:rndVar(0),
+  'Petals':(r,c)=>({f:5,v:(r+c)%2}),
+  'Spin only':(r,c,o)=>rndVar(o.f),
+};
+$('pats').innerHTML=Object.keys(PAT).map(k=>`<button class="btn" data-p="${k}">${k}</button>`).join('');
+function apply(fn){push();S.cells=S.cells.map((o,i)=>fn(i/S.n|0,i%S.n,o,i));draw();}
+
+// ---- pointer interaction on the grid ----
+let down=null,selecting=false,selBase=new Set(),sel=new Set();
+function rectSel(a,b){const s=new Set(selBase),r0=Math.min(a/S.n|0,b/S.n|0),r1=Math.max(a/S.n|0,b/S.n|0),c0=Math.min(a%S.n,b%S.n),c1=Math.max(a%S.n,b%S.n);for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)s.add(r*S.n+c);return s;}
+function drawSel(){const g=$('sel');if(g)g.innerHTML=S.tool==='pick'?[...sel].map(i=>{const[x,y]=ctr(i);return `<polygon points="${hexPts(x,y)}" fill="#e0261b" fill-opacity=".16" stroke="#e0261b" stroke-width="${f(sw()*.7)}"/>`}).join(''):'';$('selc').textContent=sel.size?sel.size+' selected':'';}
+function cellAt(e){
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(cv.getScreenCTM().inverse());
+  const r0=Math.round((p.y-1)/1.5);let best=null,bd=1e9;
+  for(let r=r0-1;r<=r0+1;r++){if(r<0||r>=S.m)continue;const c0=Math.round(p.x/R3-.5-(r&1)*.5);
+    for(let c=c0-1;c<=c0+1;c++){if(c<0||c>=S.n)continue;const i=r*S.n+c,[x,y]=ctr(i),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=i;}}}
+  if(best==null)return null;
+  const[x,y]=ctr(best),dx=Math.abs(p.x-x),dy=Math.abs(p.y-y);
+  return dx<=R3/2&&dy<=1-dx/R3?best:null;
+}
+function mark(id,i){const el=$(id);if(!el)return;if(i==null){el.setAttribute('visibility','hidden');return;}const[x,y]=ctr(i);el.setAttribute('transform',`translate(${f(x)} ${f(y)})`);el.setAttribute('visibility','visible');}
+// rotate within a family (mirrored tiles keep their mirroring)
+function rotated(c,back){const F=FAM[c.f];if(F.n===1)return c;if(F.mir){const m=c.v>=6?6:0;return{f:c.f,v:m+md(c.v-m+(back?-1:1),6)};}return{f:c.f,v:md(c.v+(back?-1:1),F.n)};}
+// cycle moves to the next family, keeping the turn where it can
+function cycled(c,back){const fi=md(c.f+(back?-1:1),FAM.length),F=FAM[fi],turn=c.v%6;return{f:fi,v:F.n===1?0:F.mir?turn+(c.v>=6&&FAM[c.f].mir?6:0):turn%F.n};}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  const i=cellAt(e);if(i==null)return;
+  cv.setPointerCapture(e.pointerId);
+  const c=S.cells[i],back=e.shiftKey||e.altKey;
+  const t=e.button===2?(S.tool==='rotate'?'cycle':'rotate'):S.tool;
+  if(t==='rotate'){push();S.cells[i]=rotated(c,back);draw();mark('hov',i);return;}
+  if(t==='cycle'){push();S.cells[i]=cycled(c,back);draw();mark('hov',i);return;}
+  if(t==='mirror'){push();if(FAM[c.f].mir)S.cells[i]={f:c.f,v:md(c.v+6,12)};draw();mark('hov',i);return;}
+  if(t==='pick'){selecting=true;down=i;const add=e.shiftKey||e.ctrlKey||e.metaKey;if(add&&sel.has(i)&&sel.size){sel.delete(i);selecting=false;drawSel();return;}selBase=add?new Set(sel):new Set();sel=rectSel(i,i);drawSel();return;}
+  if(t==='swap'){down=i;mark('src',i);}
+});
+cv.addEventListener('pointermove',e=>{
+  const i=cellAt(e);mark('hov',i);
+  if(selecting&&i!=null){sel=rectSel(down,i);drawSel();}
+});
+cv.addEventListener('pointerup',e=>{
+  const i=cellAt(e);
+  if(S.tool==='swap'&&down!=null){
+    if(i!=null&&i!==down){push();const t=S.cells[i];S.cells[i]=S.cells[down];S.cells[down]=t;draw();}
+    else mark('src',null);
+  }
+  down=null;selecting=false;
+});
+cv.addEventListener('pointerleave',()=>mark('hov',null));
+
+// ---- controls ----
+const HINT={cycle:'Click a tile to change it to the next family: clouds, stripes, braids, swirls, lattice, petals. It keeps its turn where it can. Shift-click goes back; right-click rotates.',
+  rotate:'Click a tile to turn it 60° clockwise (Shift-click turns it back). Right-click changes its family.',
+  pick:'Click a tile, or drag across a block, to select it (Shift-click adds or removes). Then pick a tile on the right to fill the selection.',
+  swap:'Drag one tile onto another to swap them.',
+  mirror:'Click a cloud or swirl tile to mirror it, which reverses the order its overlapping bands stack in.'};
+function setTool(t){S.tool=t;document.querySelectorAll('#tools .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('hint').textContent=HINT[t];palette();drawSel();}
+function syncInputs(){
+  $('m').value=S.m;$('n').value=S.n;
+  $('N').value=S.N;$('Nv').textContent=S.N;$('w').value=S.w;$('wv').textContent=S.w;
+  $('ink').value=S.ink;$('bgc').value=S.bg;$('edges').checked=S.edges;mixUI();
+}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.d.split(',');resize(k==='m'?S.m+ +d:S.m,k==='n'?S.n+ +d:S.n);});
+$('m').onchange=()=>resize(+$('m').value,S.n);
+$('n').onchange=()=>resize(S.m,+$('n').value);
+$('tools').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTool(b.dataset.t);};
+$('pal').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.brush={f:+b.dataset.f,v:+b.dataset.v};if(S.tool!=='pick')setTool('pick');if(sel.size){push();sel.forEach(i=>S.cells[i]={...S.brush});draw();}else $('hint').textContent='Select some of the grid first, then pick a tile to fill it.';palette();};
+$('selall').onclick=()=>{if(S.tool!=='pick')setTool('pick');sel=new Set(S.cells.map((_,i)=>i));drawSel();};
+$('selnone').onclick=()=>{sel=new Set();drawSel();};
+$('pats').onclick=e=>{const b=e.target.closest('[data-p]');if(b)apply(PAT[b.dataset.p]);};
+$('mix').onclick=e=>{const b=e.target.closest('[data-mix]');if(!b)return;const i=+b.dataset.mix;S.mix[i]=S.mix[i]?0:1;mixUI();save();};
+$('rand').onclick=()=>apply(()=>rndCell());
+$('N').oninput=()=>{S.N=+$('N').value;$('Nv').textContent=S.N;draw();palette();};
+$('w').oninput=()=>{S.w=+$('w').value;$('wv').textContent=S.w;draw();palette();};
+$('ink').oninput=()=>{S.ink=$('ink').value;draw();palette();};
+$('bgc').oninput=()=>{S.bg=$('bgc').value;draw();palette();};
+$('edges').onchange=()=>{S.edges=$('edges').checked;draw();};
+function undo(){if(!hist.length)return;fut.push(snap());restore(hist.pop());}
+function redo(){if(!fut.length)return;hist.push(snap());restore(fut.pop());}
+$('undo').onclick=undo;$('redo').onclick=redo;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
+  else if(e.key==='Escape'){sel=new Set();drawSel();}
+  else if(e.key==='r'&&!e.ctrlKey&&!e.metaKey)$('rand').click();
+});
+$('copy').onclick=async()=>{
+  const s=svgString(true),out=$('out');out.value=s;
+  try{await navigator.clipboard.writeText(s);$('toast').textContent='SVG copied to the clipboard.';out.style.display='none';}
+  catch(err){out.style.display='block';out.select();$('toast').textContent='Copy was blocked here; the SVG is selected below, copy it manually.';}
+  setTimeout(()=>$('toast').textContent='',4000);
+};
+syncInputs();setTool(S.tool);draw();
+}
+</script>
+</body>
+</html>
